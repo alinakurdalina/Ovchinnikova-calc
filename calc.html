@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Примитивный калькулятор</title>
+    <style>
+        * {
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .calculator {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 350px;
+        }
+
+        .display {
+            margin-bottom: 20px;
+        }
+
+        #expressionInput {
+            width: 100%;
+            height: 60px;
+            font-size: 24px;
+            text-align: right;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            box-sizing: border-box;
+            font-family: monospace;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            height: 60px;
+            font-size: 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: scale(0.95);
+            opacity: 0.9;
+        }
+
+        .number {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .operator {
+            background: #ff9800;
+            color: white;
+        }
+
+        .equals {
+            background: #4caf50;
+            color: white;
+            grid-column: span 2;
+        }
+
+        .clear {
+            background: #f44336;
+            color: white;
+        }
+
+        .history {
+            margin-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            padding-top: 15px;
+        }
+
+        .history-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #764ba2;
+        }
+
+        .history-content {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .history-item {
+            padding: 5px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 3px solid #ff9800;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <input type="text" id="expressionInput" placeholder="0" readonly>
+        </div>
+        
+        <div class="buttons">
+            <!-- Цифры -->
+            <button class="number" data-value="7">7</button>
+            <button class="number" data-value="8">8</button>
+            <button class="number" data-value="9">9</button>
+            <button class="operator" data-operator="/">/</button>
+            
+            <button class="number" data-value="4">4</button>
+            <button class="number" data-value="5">5</button>
+            <button class="number" data-value="6">6</button>
+            <button class="operator" data-operator="*">*</button>
+            
+            <button class="number" data-value="1">1</button>
+            <button class="number" data-value="2">2</button>
+            <button class="number" data-value="3">3</button>
+            <button class="operator" data-operator="-">-</button>
+            
+            <button class="number" data-value="0">0</button>
+            <button class="number" data-value=".">.</button>
+            <button class="clear" id="clearBtn">C</button>
+            <button class="operator" data-operator="+">+</button>
+            <button class="equals" id="equalsBtn">=</button>
+        </div>
+        
+        <div class="history">
+            <div class="history-title">📜 История действий</div>
+            <div class="history-content" id="historyBlock"></div>
+        </div>
+    </div>
+
+    <script>
+        // Получаем элементы DOM
+        const expressionInput = document.getElementById('expressionInput');
+        const historyBlock = document.getElementById('historyBlock');
+        
+        // Переменная для хранения текущего выражения
+        let currentExpression = '';
+        
+        // Функция добавления записи в историю
+        function addToHistory(expression, result) {
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.textContent = `${expression} = ${result}`;
+            historyBlock.appendChild(historyItem);
+            // Автоматическая прокрутка к последнему элементу
+            historyItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        // Функция для выполнения математических операций
+        function calculate(expression) {
+            // Убираем пробелы и лишние символы
+            let expr = expression.trim();
+            if (expr === '') return null;
+            
+            // Проверяем корректность выражения (только цифры и операторы)
+            if (!/^[\d+\-*/.\s]+$/.test(expr)) {
+                return null;
+            }
+            
+            try {
+                // Используем Function для безопасного вычисления (лучше eval для учебных целей)
+                // В реальном проекте лучше использовать математический парсер, но для учебных целей подойдет
+                const result = new Function('return (' + expr + ')')();
+                
+                // Проверяем, что результат - число и не бесконечность
+                if (isNaN(result) || !isFinite(result)) {
+                    return null;
+                }
+                
+                // Округляем до 10 знаков после запятой для красоты
+                return Math.round(result * 10000000000) / 10000000000;
+            } catch (error) {
+                return null;
+            }
+        }
+        
+        // Функция для выполнения операции "="
+        function performEquals() {
+            if (currentExpression === '') return;
+            
+            const result = calculate(currentExpression);
+            
+            if (result !== null) {
+                // Добавляем в историю
+                addToHistory(currentExpression, result);
+                // Обновляем поле ввода результатом
+                currentExpression = result.toString();
+                expressionInput.value = currentExpression;
+            } else {
+                alert('Ошибка: некорректное выражение!');
+            }
+        }
+        
+        // Обработчик для цифр и операторов
+        function addToExpression(value) {
+            currentExpression += value;
+            expressionInput.value = currentExpression;
+        }
+        
+        // Очистка всего
+        function clearExpression() {
+            currentExpression = '';
+            expressionInput.value = '';
+        }
+        
+        // Навешиваем обработчики на цифры
+        document.querySelectorAll('.number').forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.getAttribute('data-value');
+                addToExpression(value);
+            });
+        });
+        
+        // Навешиваем обработчики на операторы
+        document.querySelectorAll('.operator').forEach(button => {
+            button.addEventListener('click', () => {
+                const operator = button.getAttribute('data-operator');
+                addToExpression(operator);
+            });
+        });
+        
+        // Обработчик на кнопку "="
+        document.getElementById('equalsBtn').addEventListener('click', performEquals);
+        
+        // Обработчик на кнопку очистки
+        document.getElementById('clearBtn').addEventListener('click', clearExpression);
+        
+        //Дополнительно: обработка клавиатуры (необязательно, но приятно)
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            
+            if (key >= '0' && key <= '9') {
+                addToExpression(key);
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                addToExpression(key);
+            } else if (key === '.' || key === ',') {
+                addToExpression('.');
+            } else if (key === 'Enter' || key === '=') {
+                e.preventDefault();
+                performEquals();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                clearExpression();
+            } else if (key === 'Backspace') {
+                currentExpression = currentExpression.slice(0, -1);
+                expressionInput.value = currentExpression;
+            }
+        });
+        
+        // Пример начальной записи в историю (необязательно)
+        addToHistory('0', '0');
+    </script>
+</body>
+</html> <button></button>
